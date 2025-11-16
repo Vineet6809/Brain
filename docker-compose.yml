@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: eye-backend
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8001 --reload
+    restart: unless-stopped
+
+  frontend:
+    image: node:18-alpine
+    container_name: eye-frontend
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - REACT_APP_BACKEND_URL=http://localhost:8001
+    command: sh -c "yarn install && yarn start"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  data:
